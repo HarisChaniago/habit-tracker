@@ -3,10 +3,14 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import healthRoutes from './routes/health.routes';
+import db from './config/database';
+import './config/schema';
+import authRoutes from './routes/auth.routes';
 
 dotenv.config();
 
 const app = express();
+console.log('Database siap digunakan:', !!db);
 const PORT = process.env.PORT || 5000;
 
 // Middleware
@@ -21,6 +25,7 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api/health', healthRoutes);
+app.use('/api/auth', authRoutes);
 
 // Menjalankan server
 app.listen(PORT, () => {

@@ -1,0 +1,29 @@
+
+### Test Registrasi Pengguna
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "haris_test",
+  "email": "haris@example.com",
+  "password": "haris12345"
+}
+
+
+### Test Login Pengguna
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "haris_test",
+  "password": "haris12345"
+}
+
+
+### Test Profil Tanpa Token
+GET http://localhost:5000/api/auth/me
+
+
+### Test Profil Dengan Token
+GET http://localhost:5000/api/auth/me
+Authorization: Bearer YOUR_JWT_TOKEN
