@@ -1,0 +1,299 @@
+
+import db from '../config/database';
+
+interface CreateHabitInput {
+  name: string;
+  description?: string;
+  color?: string;
+  durationMin?: number;
+  xpPerCompletion?: number;
+  scheduleType?: 'daily' | 'weekdays' | 'custom';
+  scheduleDays?: number[] | null;
+  startTime?: string | null;
+}
+
+export const createHabit = (
+  userId: number,
+  input: CreateHabitInput
+) => {
+  const {
+    name,
+    description,
+    color = '#6366f1',
+    durationMin = 30,
+    xpPerCompletion = 10,
+    scheduleType = 'daily',
+    scheduleDays = null,
+    startTime = null,
+  } = input;
+
+  const result = db.prepare(`
+    INSERT INTO habits (
+      user_id,
+      name,
+      description,
+      color,
+      duration_min,
+      xp_per_completion,
+      schedule_type,
+      schedule_days,
+      start_time
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    userId,
+    name,
+    description ?? null,
+    color,
+    durationMin,
+    xpPerCompletion,
+    scheduleType,
+    scheduleDays ? JSON.stringify(scheduleDays) : null,
+    startTime
+  );
+
+  return {
+    id: Number(result.lastInsertRowid),
+    userId,
+    name,
+    description: description ?? null,
+    color,
+    durationMin,
+    xpPerCompletion,
+    scheduleType,
+    scheduleDays,
+    startTime,
+  };
+};
+
+
+export const getHabits = (userId: number) => {
+  const habits = db.prepare(`
+    SELECT *
+    FROM habits
+    WHERE user_id = ?
+    ORDER BY created_at DESC
+  `).all(userId) as any[];
+
+  return habits.map((habit) => ({
+    id: habit.id,
+    userId: habit.user_id,
+    name: habit.name,
+    description: habit.description,
+    color: habit.color,
+    durationMin: habit.duration_min,
+    xpPerCompletion: habit.xp_per_completion,
+    scheduleType: habit.schedule_type,
+    scheduleDays: habit.schedule_days
+      ? JSON.parse(habit.schedule_days)
+      : null,
+    startTime: habit.start_time,
+    isArchived: Boolean(habit.is_archived),
+    createdAt: habit.created_at,
+  }));
+};
+
+
+
+interface UpdateHabitInput {
+  name?: string;
+  description?: string | null;
+  color?: string;
+  durationMin?: number;
+  xpPerCompletion?: number;
+  scheduleType?: 'daily' | 'weekdays' | 'custom';
+  scheduleDays?: number[] | null;
+  startTime?: string | null;
+}
+
+export const updateHabit = (
+  userId: number,
+  habitId: number,
+  input: UpdateHabitInput
+) => {
+  // Cari habit berdasarkan ID dan pemiliknya
+  const existing = db.prepare(`
+    SELECT *
+    FROM habits
+    WHERE id = ? AND user_id = ?
+  `).get(habitId, userId) as any;
+
+  // Jika habit tidak ditemukan atau bukan milik pengguna
+  if (!existing) {
+    return null;
+  }
+
+  // Gunakan data lama jika field tidak dikirim
+  const name = input.name !== undefined
+    ? input.name
+    : existing.name;
+
+  const description = input.description !== undefined
+    ? input.description
+    : existing.description;
+
+  const color = input.color !== undefined
+    ? input.color
+    : existing.color;
+
+  const durationMin = input.durationMin !== undefined
+    ? input.durationMin
+    : existing.duration_min;
+
+  const xpPerCompletion = input.xpPerCompletion !== undefined
+    ? input.xpPerCompletion
+    : existing.xp_per_completion;
+
+  const scheduleType = input.scheduleType !== undefined
+    ? input.scheduleType
+    : existing.schedule_type;
+
+  const scheduleDays = input.scheduleDays !== undefined
+    ? input.scheduleDays
+    : existing.schedule_days
+      ? JSON.parse(existing.schedule_days)
+      : null;
+
+  const startTime = input.startTime !== undefined
+    ? input.startTime
+    : existing.start_time;
+
+  // Simpan perubahan ke database
+  db.prepare(`
+    UPDATE habits
+    SET
+      name = ?,
+      description = ?,
+      color = ?,
+      duration_min = ?,
+      xp_per_completion = ?,
+      schedule_type = ?,
+      schedule_days = ?,
+      start_time = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ? AND user_id = ?
+  `).run(
+    name,
+    description,
+    color,
+    durationMin,
+    xpPerCompletion,
+    scheduleType,
+    scheduleDays !== null
+      ? JSON.stringify(scheduleDays)
+      : null,
+    startTime,
+    habitId,
+    userId
+  );
+
+  return {
+    id: habitId,
+    userId,
+    name,
+    description,
+    color,
+    durationMin,
+    xpPerCompletion,
+    scheduleType,
+    scheduleDays,
+    startTime,
+  };
+};
+
+
+
+export const deleteHabit = (
+  userId: number,
+  habitId: number
+) => {
+  // Cari dan hapus habit berdasarkan ID dan pemiliknya
+  const result = db.prepare(`
+    DELETE FROM habits
+    WHERE id = ? AND user_id = ?
+  `).run(habitId, userId);
+
+  // Jika tidak ada data yang dihapus
+  if (result.changes === 0) {
+    return false;
+  }
+
+  return true;
+};
+
+
+
+export const completeHabit = (
+  userId: number,
+  habitId: number
+) => {
+  // Mengambil tanggal lokal dalam format YYYY-MM-DD
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const completedDate = `${year}-${month}-${day}`;
+
+  // Gunakan transaction agar pencatatan dan penambahan XP
+  // berhasil bersama-sama atau dibatalkan bersama-sama.
+  const transaction = db.transaction(() => {
+    const habit = db.prepare(`
+      SELECT id, name, xp_per_completion, is_archived
+      FROM habits
+      WHERE id = ? AND user_id = ?
+    `).get(habitId, userId) as any;
+
+    if (!habit) {
+      return { status: 'not_found' as const };
+    }
+
+    if (habit.is_archived) {
+      return { status: 'archived' as const };
+    }
+
+    const existingLog = db.prepare(`
+      SELECT id
+      FROM habit_logs
+      WHERE habit_id = ? AND completed_date = ?
+    `).get(habitId, completedDate);
+
+    if (existingLog) {
+      return { status: 'already_completed' as const };
+    }
+
+    const xpEarned = habit.xp_per_completion;
+
+    const log = db.prepare(`
+      INSERT INTO habit_logs (
+        habit_id,
+        user_id,
+        completed_date,
+        xp_earned
+      )
+      VALUES (?, ?, ?, ?)
+    `).run(
+      habitId,
+      userId,
+      completedDate,
+      xpEarned
+    );
+
+    db.prepare(`
+      UPDATE users
+      SET total_xp = total_xp + ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(xpEarned, userId);
+
+    return {
+      status: 'completed' as const,
+      logId: Number(log.lastInsertRowid),
+      habitId,
+      habitName: habit.name,
+      completedDate,
+      xpEarned,
+    };
+  });
+
+  return transaction();
+};

@@ -6,6 +6,7 @@ import healthRoutes from './routes/health.routes';
 import db from './config/database';
 import './config/schema';
 import authRoutes from './routes/auth.routes';
+import habitRoutes from './routes/habit.routes';
 
 dotenv.config();
 
@@ -26,6 +27,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/habits', habitRoutes);
 
 // Menjalankan server
 app.listen(PORT, () => {

@@ -26,4 +26,63 @@ GET http://localhost:5000/api/auth/me
 
 ### Test Profil Dengan Token
 GET http://localhost:5000/api/auth/me
-Authorization: Bearer YOUR_JWT_TOKEN
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+
+### CREATE HABIT
+POST http://localhost:5000/api/habits
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+{
+  "name": "Belajar Programming",
+  "description": "Belajar coding setiap hari",
+  "color": "#6366f1",
+  "durationMin": 60,
+  "xpPerCompletion": 20,
+  "scheduleType": "daily",
+  "scheduleDays": null,
+  "startTime": "19:00"
+}
+
+### GET ALL HABITS
+GET http://localhost:5000/api/habits
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+### UPDATE HABIT
+PUT http://localhost:5000/api/habits/1
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+{
+  "name": "Belajar Full-Stack Development",
+  "description": "Belajar frontend dan backend setiap hari",
+  "color": "#22c55e",
+  "durationMin": 90,
+  "xpPerCompletion": 30,
+  "scheduleType": "daily",
+  "scheduleDays": null,
+  "startTime": "20:00"
+}
+
+### DELETE HABIT
+DELETE http://localhost:5000/api/habits/1
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+### CREATE HABIT FOR COMPLETION TEST
+POST http://localhost:5000/api/habits
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+{
+  "name": "Belajar Programming",
+  "description": "Pengujian Habit Completion",
+  "color": "#6366f1",
+  "durationMin": 60,
+  "xpPerCompletion": 20,
+  "scheduleType": "daily"
+}
+
+### COMPLETE HABIT
+POST http://localhost:5000/api/habits/2/complete
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
