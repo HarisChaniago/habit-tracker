@@ -35,14 +35,14 @@ Content-Type: application/json
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
 
 {
-  "name": "Belajar Programming",
-  "description": "Belajar coding setiap hari",
-  "color": "#6366f1",
-  "durationMin": 60,
-  "xpPerCompletion": 20,
+  "name": "Testing Level System",
+  "description": "Pengujian kenaikan level otomatis",
+  "color": "#f59e0b",
+  "durationMin": 30,
+  "xpPerCompletion": 100,
   "scheduleType": "daily",
   "scheduleDays": null,
-  "startTime": "19:00"
+  "startTime": null
 }
 
 ### GET ALL HABITS
@@ -84,5 +84,6 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxN
 }
 
 ### COMPLETE HABIT
-POST http://localhost:5000/api/habits/2/complete
+POST http://localhost:5000/api/habits/3/complete
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+

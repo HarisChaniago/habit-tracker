@@ -278,12 +278,24 @@ export const completeHabit = (
       xpEarned
     );
 
-    db.prepare(`
-      UPDATE users
-      SET total_xp = total_xp + ?,
-          updated_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).run(xpEarned, userId);
+// Menambahkan XP dan mengambil total XP terbaru
+const updatedUser = db.prepare(`
+  UPDATE users
+  SET total_xp = total_xp + ?,
+      updated_at = CURRENT_TIMESTAMP
+  WHERE id = ?
+  RETURNING total_xp
+`).get(xpEarned, userId) as { total_xp: number };
+
+// Menghitung level berdasarkan total XP
+const newLevel = Math.floor(updatedUser.total_xp / 100) + 1;
+
+// Memperbarui level pengguna
+db.prepare(`
+  UPDATE users
+  SET level = ?
+  WHERE id = ?
+`).run(newLevel, userId);
 
     return {
       status: 'completed' as const,
