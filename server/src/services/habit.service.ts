@@ -333,3 +333,77 @@ export const getHabitHistory = (userId: number) => {
 
   return history;
 };
+
+
+export const getHabitStatistics = (userId: number) => {
+  // Mengambil tanggal hari ini
+  const now = new Date();
+
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  // Menghitung awal minggu (Senin)
+  const weekStartDate = new Date(now);
+  const day = weekStartDate.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+
+  weekStartDate.setDate(weekStartDate.getDate() + diff);
+
+  const weekStart = [
+    weekStartDate.getFullYear(),
+    String(weekStartDate.getMonth() + 1).padStart(2, '0'),
+    String(weekStartDate.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  // Mengambil jumlah habit aktif
+  const totalHabits = db.prepare(`
+    SELECT COUNT(*) AS total
+    FROM habits
+    WHERE user_id = ? AND is_archived = 0
+  `).get(userId) as { total: number };
+
+  // Menghitung penyelesaian hari ini
+  const completedToday = db.prepare(`
+    SELECT COUNT(*) AS total
+    FROM habit_logs
+    WHERE user_id = ? AND completed_date = ?
+  `).get(userId, today) as { total: number };
+
+  // Menghitung penyelesaian minggu ini
+  const completedThisWeek = db.prepare(`
+    SELECT COUNT(*) AS total
+    FROM habit_logs
+    WHERE user_id = ?
+      AND completed_date >= ?
+      AND completed_date <= ?
+  `).get(userId, weekStart, today) as { total: number };
+
+  // Mengambil total XP pengguna
+  const user = db.prepare(`
+    SELECT total_xp, level
+    FROM users
+    WHERE id = ?
+  `).get(userId) as {
+    total_xp: number;
+    level: number;
+  } | undefined;
+
+  // Menghitung completion rate
+  const completionRate = totalHabits.total > 0
+    ? Math.round(
+        (completedToday.total / totalHabits.total) * 100
+      )
+    : 0;
+
+  return {
+    totalHabits: totalHabits.total,
+    completedToday: completedToday.total,
+    completedThisWeek: completedThisWeek.total,
+    totalXp: user?.total_xp ?? 0,
+    level: user?.level ?? 1,
+    completionRate,
+  };
+};

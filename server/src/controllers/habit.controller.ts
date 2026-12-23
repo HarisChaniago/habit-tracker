@@ -8,6 +8,7 @@ import {
   deleteHabit,
   completeHabit,
   getHabitHistory,
+  getHabitStatistics,
 } from '../services/habit.service';
 
 export const create = (req: AuthRequest, res: Response) => {
@@ -284,6 +285,32 @@ export const getHistory = (req: AuthRequest, res: Response) => {
 
     return res.status(500).json({
       message: 'Terjadi kesalahan saat mengambil riwayat habit.',
+    });
+  }
+};
+
+
+export const getStatistics = (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: 'Akses ditolak. Silakan login terlebih dahulu.',
+      });
+    }
+
+    const statistics = getHabitStatistics(userId);
+
+    return res.status(200).json({
+      message: 'Statistik habit berhasil diambil.',
+      statistics,
+    });
+  } catch (error) {
+    console.error('Get habit statistics error:', error);
+
+    return res.status(500).json({
+      message: 'Terjadi kesalahan saat mengambil statistik habit.',
     });
   }
 };
