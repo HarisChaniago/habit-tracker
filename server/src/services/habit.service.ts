@@ -309,3 +309,27 @@ db.prepare(`
 
   return transaction();
 };
+
+
+export const getHabitHistory = (userId: number) => {
+  const history = db.prepare(`
+    SELECT
+      habit_logs.id,
+      habit_logs.habit_id,
+      habits.name AS habit_name,
+      habits.color AS habit_color,
+      habit_logs.completed_date,
+      habit_logs.completed_at,
+      habit_logs.xp_earned,
+      habit_logs.notes
+    FROM habit_logs
+    INNER JOIN habits
+      ON habit_logs.habit_id = habits.id
+    WHERE habit_logs.user_id = ?
+    ORDER BY
+      habit_logs.completed_date DESC,
+      habit_logs.completed_at DESC
+  `).all(userId);
+
+  return history;
+};

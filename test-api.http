@@ -87,3 +87,8 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxN
 POST http://localhost:5000/api/habits/3/complete
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
 
+### GET HABIT HISTORY
+GET http://localhost:5000/api/habits/history
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+
