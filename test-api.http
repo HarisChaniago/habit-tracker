@@ -95,3 +95,8 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxN
 ### GET HABIT STATISTICS
 GET http://localhost:5000/api/habits/statistics
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk
+
+
+### GET HABIT STREAK
+GET http://localhost:5000/api/habits/streak
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiaWF0IjoxNzk3NjAwMDIzLCJleHAiOjE3OTgyMDQ4MjN9.IH8wv4UGYXM_SoGvAQOBSDNBmjIlvC5QwLD947iHWgk

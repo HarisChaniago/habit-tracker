@@ -407,3 +407,81 @@ export const getHabitStatistics = (userId: number) => {
     completionRate,
   };
 };
+
+
+export const getHabitStreak = (userId: number) => {
+  // Mengambil semua tanggal aktivitas pengguna
+  const activity = db.prepare(`
+    SELECT DISTINCT completed_date
+    FROM habit_logs
+    WHERE user_id = ?
+    ORDER BY completed_date DESC
+  `).all(userId) as { completed_date: string }[];
+
+  // Jika belum ada aktivitas
+  if (activity.length === 0) {
+    return {
+      currentStreak: 0,
+      longestStreak: 0,
+      lastCompletedDate: null,
+    };
+  }
+
+  // Mengubah tanggal menjadi angka agar mudah dihitung
+  const dates = activity.map((item) => {
+    const [year, month, day] = item.completed_date
+      .split('-')
+      .map(Number);
+
+    return Date.UTC(year, month - 1, day);
+  });
+
+  const oneDay = 24 * 60 * 60 * 1000;
+
+  // Mengambil tanggal hari ini
+  const now = new Date();
+
+  const today = Date.UTC(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  );
+
+  // Menghitung longest streak
+  let longestStreak = 1;
+  let streak = 1;
+
+  for (let i = 0; i < dates.length - 1; i++) {
+    if (dates[i] - dates[i + 1] === oneDay) {
+      streak++;
+    } else {
+      longestStreak = Math.max(longestStreak, streak);
+      streak = 1;
+    }
+  }
+
+  longestStreak = Math.max(longestStreak, streak);
+
+  // Menghitung current streak
+  let currentStreak = 0;
+
+  const lastDate = dates[0];
+
+  if (today - lastDate <= oneDay && today >= lastDate) {
+    currentStreak = 1;
+
+    for (let i = 0; i < dates.length - 1; i++) {
+      if (dates[i] - dates[i + 1] === oneDay) {
+        currentStreak++;
+      } else {
+        break;
+      }
+    }
+  }
+
+  return {
+    currentStreak,
+    longestStreak,
+    lastCompletedDate: activity[0].completed_date,
+  };
+};

@@ -9,6 +9,7 @@ import {
   completeHabit,
   getHabitHistory,
   getHabitStatistics,
+  getHabitStreak,
 } from '../services/habit.service';
 
 export const create = (req: AuthRequest, res: Response) => {
@@ -311,6 +312,32 @@ export const getStatistics = (req: AuthRequest, res: Response) => {
 
     return res.status(500).json({
       message: 'Terjadi kesalahan saat mengambil statistik habit.',
+    });
+  }
+};
+
+
+export const getStreak = (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: 'Akses ditolak. Silakan login terlebih dahulu.',
+      });
+    }
+
+    const streak = getHabitStreak(userId);
+
+    return res.status(200).json({
+      message: 'Data streak berhasil diambil.',
+      streak,
+    });
+  } catch (error) {
+    console.error('Get habit streak error:', error);
+
+    return res.status(500).json({
+      message: 'Terjadi kesalahan saat mengambil data streak.',
     });
   }
 };

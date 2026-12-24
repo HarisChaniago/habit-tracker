@@ -8,6 +8,7 @@ import {
   complete,
   getHistory,
   getStatistics,
+  getStreak,
 } from '../controllers/habit.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
 
@@ -20,5 +21,6 @@ router.delete('/:id', authenticateToken, remove);
 router.post('/:id/complete', authenticateToken, complete);
 router.get('/history', authenticateToken, getHistory);
 router.get('/statistics', authenticateToken, getStatistics);
+router.get('/streak', authenticateToken, getStreak);
 
 export default router;
