@@ -10,6 +10,7 @@ import {
   getHabitHistory,
   getHabitStatistics,
   getHabitStreak,
+  getHabitActivity,
 } from '../services/habit.service';
 
 export const create = (req: AuthRequest, res: Response) => {
@@ -338,6 +339,47 @@ export const getStreak = (req: AuthRequest, res: Response) => {
 
     return res.status(500).json({
       message: 'Terjadi kesalahan saat mengambil data streak.',
+    });
+  }
+};
+
+
+export const getActivity = (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: 'Akses ditolak. Silakan login terlebih dahulu.',
+      });
+    }
+
+    const currentYear = new Date().getFullYear();
+    const requestedYear = Number(req.query.year ?? currentYear);
+
+    if (
+      !Number.isInteger(requestedYear) ||
+      requestedYear < 2000 ||
+      requestedYear > 2100
+    ) {
+      return res.status(400).json({
+        message: 'Parameter tahun tidak valid.',
+      });
+    }
+
+    const activity = getHabitActivity(userId, requestedYear);
+
+    return res.status(200).json({
+      message: 'Aktivitas harian berhasil diambil.',
+      year: requestedYear,
+      totalActiveDays: activity.length,
+      activity,
+    });
+  } catch (error) {
+    console.error('Get habit activity error:', error);
+
+    return res.status(500).json({
+      message: 'Terjadi kesalahan saat mengambil aktivitas harian.',
     });
   }
 };

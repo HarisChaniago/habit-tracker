@@ -485,3 +485,28 @@ export const getHabitStreak = (userId: number) => {
     lastCompletedDate: activity[0].completed_date,
   };
 };
+
+
+export const getHabitActivity = (userId: number, year: number) => {
+  const activity = db.prepare(`
+    SELECT
+      completed_date,
+      COUNT(*) AS completed_count,
+      SUM(xp_earned) AS total_xp
+    FROM habit_logs
+    WHERE user_id = ?
+      AND strftime('%Y', completed_date) = ?
+    GROUP BY completed_date
+    ORDER BY completed_date ASC
+  `).all(userId, String(year)) as {
+    completed_date: string;
+    completed_count: number;
+    total_xp: number;
+  }[];
+
+  return activity.map((item) => ({
+    date: item.completed_date,
+    completedCount: item.completed_count,
+    totalXp: item.total_xp,
+  }));
+};
