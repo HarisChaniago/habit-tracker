@@ -1,0 +1,310 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+
+const habits = [
+  {
+    id: 1,
+    name: "Belajar Programming",
+    description: "Mengembangkan kemampuan coding",
+    time: "19:00",
+    duration: "60 menit",
+    xp: 20,
+    color: "bg-violet-500",
+  },
+  {
+    id: 2,
+    name: "Membaca Buku",
+    description: "Meningkatkan wawasan dan pengetahuan",
+    time: "06:00",
+    duration: "20 menit",
+    xp: 10,
+    color: "bg-emerald-500",
+  },
+  {
+    id: 3,
+    name: "Belajar Bahasa Inggris",
+    description: "Latihan vocabulary dan listening",
+    time: "06:30",
+    duration: "15 menit",
+    xp: 15,
+    color: "bg-amber-500",
+  },
+];
+
+const activity = Array.from({ length: 35 }, (_, i) => ({
+  id: i,
+  level: [0, 1, 2, 3, 4][(i * 7 + 3) % 5],
+}));
+
+export default function Home() {
+  const router = useRouter();
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/auth/me",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          localStorage.removeItem("token");
+          router.replace("/login");
+          return;
+        }
+
+        setCheckingAuth(false);
+      } catch {
+        router.replace("/login");
+      }
+    };
+
+    checkAuth();
+  }, [router]);
+
+  if (checkingAuth) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0b0d12] text-zinc-400">
+        Checking authentication...
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#0b0d12] text-white">
+      <div className="flex min-h-screen">
+        <aside className="hidden w-64 shrink-0 border-r border-white/5 bg-[#0e1017] p-6 md:flex md:flex-col">
+          <div className="mb-12 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-xl font-bold">
+              H
+            </div>
+            <div>
+              <h1 className="font-semibold">HabitFlow</h1>
+              <p className="text-xs text-zinc-500">Personal Dashboard</p>
+            </div>
+          </div>
+
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-zinc-600">
+            Menu
+          </p>
+
+          <nav className="space-y-2">
+            <div className="flex items-center gap-3 rounded-xl bg-violet-500/10 px-4 py-3 text-sm text-violet-400">
+              <span>▦</span> Dashboard
+            </div>
+            <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-zinc-500">
+              <span>✓</span> My Habits
+            </div>
+            <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-zinc-500">
+              <span>▤</span> History
+            </div>
+            <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-zinc-500">
+              <span>⚙</span> Settings
+            </div>
+          </nav>
+
+          <button
+            onClick={() => {
+              localStorage.removeItem("token");
+              router.replace("/login");
+            }}
+            className="mb-4 w-full rounded-xl border border-red-500/20 px-4 py-3 text-left text-sm text-red-400 transition hover:bg-red-500/10"
+          >
+            ↪ Logout
+          </button>
+
+          <div className="mt-auto rounded-2xl border border-white/5 bg-[#151823] p-4">
+            <p className="text-sm font-medium">Stay consistent!</p>
+            <p className="mt-2 text-xs leading-5 text-zinc-500">
+              Small progress every day leads to big results.
+            </p>
+          </div>
+        </aside>
+
+        <section className="min-w-0 flex-1 p-5 sm:p-8 lg:p-10">
+          <header className="mb-10 flex items-center justify-between">
+            <div>
+              <p className="text-sm text-zinc-500">Wednesday, December 24, 2026</p>
+              <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">
+                Good evening! <span className="text-violet-400">✦</span>
+              </h2>
+              <p className="mt-2 text-sm text-zinc-500">
+                Let&apos;s make today count.
+              </p>
+            </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#191d29] font-semibold">
+              H
+            </div>
+          </header>
+
+          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Total XP" value="120" detail="+120 XP earned" icon="✦" />
+            <StatCard label="Current Level" value="Level 2" detail="Keep leveling up" icon="♛" />
+            <StatCard label="Current Streak" value="1 Day" detail="Build your streak" icon="♨" />
+            <StatCard label="Completed Today" value="1 / 3" detail="Keep going!" icon="✓" />
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+            <div className="space-y-6 xl:col-span-2">
+              <div className="rounded-2xl border border-white/5 bg-[#11141d] p-6">
+                <div className="mb-6 flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold">My Habits</h3>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      Your daily activities
+                    </p>
+                  </div>
+                  <button className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-medium transition hover:bg-violet-500">
+                    + Add Habit
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {habits.map((habit) => (
+                    <div
+                      key={habit.id}
+                      className="flex flex-col gap-4 rounded-xl border border-white/5 bg-[#171b26] p-4 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className={`h-10 w-1 rounded-full ${habit.color}`} />
+                        <div>
+                          <h4 className="text-sm font-medium">{habit.name}</h4>
+                          <p className="mt-1 text-xs text-zinc-500">
+                            {habit.description}
+                          </p>
+                          <p className="mt-2 text-xs text-zinc-600">
+                            {habit.time} · {habit.duration} · +{habit.xp} XP
+                          </p>
+                        </div>
+                      </div>
+                      <button className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-400 transition hover:border-violet-500 hover:text-violet-400">
+                        Complete
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/5 bg-[#11141d] p-6">
+                <div className="mb-6">
+                  <h3 className="font-semibold">Daily Activity</h3>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Your consistency throughout the year
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {activity.map((day) => (
+                    <div
+                      key={day.id}
+                      className={`h-5 w-5 rounded-sm ${[
+                        "bg-[#252936]",
+                        "bg-violet-950",
+                        "bg-violet-800",
+                        "bg-violet-600",
+                        "bg-violet-400",
+                      ][day.level]
+                        }`}
+                    />
+                  ))}
+                </div>
+
+                <div className="mt-5 flex items-center justify-end gap-2 text-xs text-zinc-600">
+                  Less
+                  {["bg-[#252936]", "bg-violet-950", "bg-violet-800", "bg-violet-600", "bg-violet-400"].map((color) => (
+                    <div key={color} className={`h-3 w-3 rounded-sm ${color}`} />
+                  ))}
+                  More
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-white/5 bg-[#11141d] p-6">
+                <h3 className="font-semibold">Level Progress</h3>
+                <div className="mt-6 flex items-end justify-between">
+                  <div>
+                    <p className="text-3xl font-bold">120 XP</p>
+                    <p className="mt-1 text-xs text-zinc-500">Total experience</p>
+                  </div>
+                  <span className="rounded-lg bg-violet-500/10 px-3 py-2 text-sm text-violet-400">
+                    Level 2
+                  </span>
+                </div>
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-[#252936]">
+                  <div className="h-full w-3/5 rounded-full bg-violet-500" />
+                </div>
+                <p className="mt-3 text-xs text-zinc-500">
+                  Progress preview · 60%
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-white/5 bg-[#11141d] p-6">
+                <h3 className="font-semibold">Today&apos;s Focus</h3>
+                <p className="mt-2 text-xs text-zinc-500">
+                  Keep your attention on what matters.
+                </p>
+                <div className="mt-6 space-y-4">
+                  <FocusItem label="Habits completed" value="1 of 3" />
+                  <FocusItem label="XP earned today" value="20 XP" />
+                  <FocusItem label="Remaining habits" value="2" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer className="mt-10 text-center text-xs text-zinc-700">
+            HabitFlow · Build better habits, one day at a time.
+          </footer>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  detail,
+  icon,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  icon: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-white/5 bg-[#11141d] p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-zinc-500">{label}</p>
+        <span className="text-lg text-violet-400">{icon}</span>
+      </div>
+      <p className="mt-4 text-2xl font-semibold">{value}</p>
+      <p className="mt-2 text-xs text-zinc-600">{detail}</p>
+    </div>
+  );
+}
+
+function FocusItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between border-b border-white/5 pb-3 last:border-0 last:pb-0">
+      <span className="text-xs text-zinc-500">{label}</span>
+      <span className="text-xs font-medium text-zinc-300">{value}</span>
+    </div>
+  );
+}
