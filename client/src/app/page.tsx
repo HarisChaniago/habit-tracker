@@ -42,6 +42,9 @@ const activity = Array.from({ length: 35 }, (_, i) => ({
 export default function Home() {
   const router = useRouter();
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [statistics, setStatistics] = useState<Statistics | null>(null);
+  const [streak, setStreak] = useState<Streak | null>(null);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -66,6 +69,40 @@ export default function Home() {
           localStorage.removeItem("token");
           router.replace("/login");
           return;
+        }
+
+        const data = await response.json();
+
+        setUser(data.user);
+
+        // Mengambil statistik habit
+        const statisticsResponse = await fetch(
+          "http://localhost:5000/api/habits/statistics",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (statisticsResponse.ok) {
+          const statisticsData = await statisticsResponse.json();
+          setStatistics(statisticsData.statistics);
+        }
+
+        // Mengambil data streak
+        const streakResponse = await fetch(
+          "http://localhost:5000/api/habits/streak",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (streakResponse.ok) {
+          const streakData = await streakResponse.json();
+          setStreak(streakData.streak);
         }
 
         setCheckingAuth(false);
@@ -141,7 +178,7 @@ export default function Home() {
             <div>
               <p className="text-sm text-zinc-500">Wednesday, December 24, 2026</p>
               <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">
-                Good evening! <span className="text-violet-400">✦</span>
+                Good evening, {user?.username ?? "there"}! <span className="text-violet-400">✦</span>
               </h2>
               <p className="mt-2 text-sm text-zinc-500">
                 Let&apos;s make today count.
@@ -153,10 +190,20 @@ export default function Home() {
           </header>
 
           <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Total XP" value="120" detail="+120 XP earned" icon="✦" />
-            <StatCard label="Current Level" value="Level 2" detail="Keep leveling up" icon="♛" />
-            <StatCard label="Current Streak" value="1 Day" detail="Build your streak" icon="♨" />
-            <StatCard label="Completed Today" value="1 / 3" detail="Keep going!" icon="✓" />
+            <StatCard label="Total XP" value={String(user?.total_xp ?? 0)} detail="+120 XP earned" icon="✦" />
+            <StatCard label="Current Level" value={`Level ${user?.level ?? 1}`} detail="Keep leveling up" icon="♛" />
+            <StatCard
+              label="Current Streak"
+              value={`${streak?.currentStreak ?? 0} Day`}
+              detail={`Longest: ${streak?.longestStreak ?? 0} days`}
+              icon="♨"
+            />
+            <StatCard
+              label="Completed Today"
+              value={String(statistics?.completedToday ?? 0)}
+              detail="Keep going!"
+              icon="✓"
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -239,11 +286,11 @@ export default function Home() {
                 <h3 className="font-semibold">Level Progress</h3>
                 <div className="mt-6 flex items-end justify-between">
                   <div>
-                    <p className="text-3xl font-bold">120 XP</p>
+                    <p className="text-3xl font-bold">{user?.total_xp ?? 0} XP</p>
                     <p className="mt-1 text-xs text-zinc-500">Total experience</p>
                   </div>
                   <span className="rounded-lg bg-violet-500/10 px-3 py-2 text-sm text-violet-400">
-                    Level 2
+                    {`Level ${user?.level ?? 1}`}
                   </span>
                 </div>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-[#252936]">
@@ -307,4 +354,31 @@ function FocusItem({ label, value }: { label: string; value: string }) {
       <span className="text-xs font-medium text-zinc-300">{value}</span>
     </div>
   );
+}
+
+
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  total_xp: number;
+  level: number;
+  created_at: string;
+}
+
+
+interface Statistics {
+  totalHabits: number;
+  completedToday: number;
+  completedThisWeek: number;
+  totalXp: number;
+  level: number;
+  completionRate: number;
+}
+
+
+interface Streak {
+  currentStreak: number;
+  longestStreak: number;
+  lastCompletedDate: string | null;
 }
