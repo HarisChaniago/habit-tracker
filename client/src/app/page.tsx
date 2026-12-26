@@ -39,14 +39,117 @@ const activity = Array.from({ length: 35 }, (_, i) => ({
   level: [0, 1, 2, 3, 4][(i * 7 + 3) % 5],
 }));
 
+
+function getDayOfWeek(year: number, month: number, day: number) {
+  const offsets = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
+
+  const adjustedYear = month < 3 ? year - 1 : year;
+
+  return (
+    adjustedYear +
+    Math.floor(adjustedYear / 4) -
+    Math.floor(adjustedYear / 100) +
+    Math.floor(adjustedYear / 400) +
+    offsets[month - 1] +
+    day
+  ) % 7;
+}
+
+
 export default function Home() {
   const router = useRouter();
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [statistics, setStatistics] = useState<Statistics | null>(null);
   const [streak, setStreak] = useState<Streak | null>(null);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
+
+
+  const [currentYear, setCurrentYear] = useState<number | null>(null);
+
+  const activityMap = new Map(
+    activity.map((day) => [day.date, day])
+  );
+
+  const isLeapYear =
+    currentYear !== null &&
+    (currentYear % 400 === 0 ||
+      (currentYear % 4 === 0 && currentYear % 100 !== 0));
+
+  const monthLengths = [
+    31,
+    isLeapYear ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ];
+
+  const daysInYear =
+    currentYear === null
+      ? 0
+      : monthLengths.reduce((total, days) => total + days, 0);
+
+  const yearlyActivity = Array.from(
+    { length: daysInYear },
+    (_, index) => {
+      let remainingDays = index;
+      let month = 0;
+
+      while (remainingDays >= monthLengths[month]) {
+        remainingDays -= monthLengths[month];
+        month++;
+      }
+
+      const dateString = [
+        currentYear,
+        String(month + 1).padStart(2, "0"),
+        String(remainingDays + 1).padStart(2, "0"),
+      ].join("-");
+
+      return activityMap.get(dateString) ?? {
+        date: dateString,
+        completedCount: 0,
+        totalXp: 0,
+      };
+    }
+  );
+
+
+  const calendarWeeks: (Activity | null)[][] = [];
+
+  if (currentYear !== null && yearlyActivity.length > 0) {
+    let week: (Activity | null)[] = Array(7).fill(null);
+
+    yearlyActivity.forEach((day, index) => {
+      const dateParts = day.date.split("-").map(Number);
+
+      const dayOfWeek = getDayOfWeek(
+        dateParts[0],
+        dateParts[1],
+        dateParts[2]
+      );
+
+      week[dayOfWeek] = day;
+
+      if (dayOfWeek === 6 || index === yearlyActivity.length - 1) {
+        calendarWeeks.push(week);
+        week = Array(7).fill(null);
+      }
+    });
+  }
 
   useEffect(() => {
+    const year = new Date().getFullYear();
+    setCurrentYear(year);
+
     const checkAuth = async () => {
       const token = localStorage.getItem("token");
 
@@ -105,6 +208,36 @@ export default function Home() {
           setStreak(streakData.streak);
         }
 
+        // Mengambil daftar habit
+        const habitsResponse = await fetch(
+          "http://localhost:5000/api/habits/",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (habitsResponse.ok) {
+          const habitsData = await habitsResponse.json();
+          setHabits(habitsData.habits);
+        }
+
+
+        const activityResponse = await fetch(
+          `http://localhost:5000/api/habits/activity?year=${year}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (activityResponse.ok) {
+          const activityData = await activityResponse.json();
+          setActivity(activityData.activity);
+        }
+
         setCheckingAuth(false);
       } catch {
         router.replace("/login");
@@ -113,6 +246,41 @@ export default function Home() {
 
     checkAuth();
   }, [router]);
+
+
+  const handleCompleteHabit = async (habitId: number) => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/habits/${habitId}/complete`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(data.message || "Gagal menyelesaikan habit.");
+        return;
+      }
+
+      alert(data.message);
+      window.location.reload();
+    } catch {
+      alert("Tidak dapat terhubung ke server.");
+    }
+  };
+
 
   if (checkingAuth) {
     return (
@@ -222,24 +390,30 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-3">
-                  {habits.map((habit) => (
+                  {habits.filter((habit) => !habit.isArchived).map((habit) => (
                     <div
                       key={habit.id}
                       className="flex flex-col gap-4 rounded-xl border border-white/5 bg-[#171b26] p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex items-center gap-4">
-                        <div className={`h-10 w-1 rounded-full ${habit.color}`} />
+                        <div
+                          className="h-10 w-1 rounded-full"
+                          style={{ backgroundColor: habit.color }}
+                        />
                         <div>
                           <h4 className="text-sm font-medium">{habit.name}</h4>
                           <p className="mt-1 text-xs text-zinc-500">
-                            {habit.description}
+                            {habit.description || "No description"}
                           </p>
                           <p className="mt-2 text-xs text-zinc-600">
-                            {habit.time} · {habit.duration} · +{habit.xp} XP
+                            {habit.startTime || "No time set"} · {habit.durationMin} min · +{habit.xpPerCompletion} XP
                           </p>
                         </div>
                       </div>
-                      <button className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-400 transition hover:border-violet-500 hover:text-violet-400">
+                      <button
+                        onClick={() => handleCompleteHabit(habit.id)}
+                        className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-400 transition hover:border-violet-500 hover:text-violet-400"
+                      >
                         Complete
                       </button>
                     </div>
@@ -255,20 +429,67 @@ export default function Home() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  {activity.map((day) => (
-                    <div
-                      key={day.id}
-                      className={`h-5 w-5 rounded-sm ${[
-                        "bg-[#252936]",
-                        "bg-violet-950",
-                        "bg-violet-800",
-                        "bg-violet-600",
-                        "bg-violet-400",
-                      ][day.level]
-                        }`}
-                    />
-                  ))}
+                <div className="overflow-x-auto activity-scrollbar">
+                  <div className="flex gap-3 min-w-max">
+                    <div className="flex flex-col gap-1 text-[10px] text-zinc-500 pt-0">
+                      <div className="h-4" />
+                      <div className="h-3 flex items-center">Sun</div>
+                      <div className="h-3 flex items-center">Mon</div>
+                      <div className="h-3 flex items-center">Tue</div>
+                      <div className="h-3 flex items-center">Wed</div>
+                      <div className="h-3 flex items-center">Thu</div>
+                      <div className="h-3 flex items-center">Fri</div>
+                      <div className="h-3 flex items-center">Sat</div>
+                    </div>
+                    {calendarWeeks.map((week, weekIndex) => (
+                      <div key={weekIndex} className="flex flex-col gap-1">
+                        <div className="h-4 text-[10px] text-zinc-500 whitespace-nowrap">
+                          {week.find((day) => day?.date.endsWith("-01")) &&
+                            new Date(
+                              `${week.find((day) => day?.date.endsWith("-01"))!.date}T00:00:00`
+                            ).toLocaleString("en-US", { month: "short" })}
+                        </div>
+
+                        {week.map((day, dayIndex) => {
+                          if (!day) {
+                            return (
+                              <div
+                                key={`empty-${dayIndex}`}
+                                className="h-3 w-3"
+                              />
+                            );
+                          }
+
+                          const level =
+                            day.completedCount === 0
+                              ? 0
+                              : day.completedCount === 1
+                                ? 1
+                                : day.completedCount === 2
+                                  ? 2
+                                  : day.completedCount <= 4
+                                    ? 3
+                                    : 4;
+
+                          const colors = [
+                            "bg-[#252936]",
+                            "bg-violet-950",
+                            "bg-violet-800",
+                            "bg-violet-600",
+                            "bg-violet-400",
+                          ];
+
+                          return (
+                            <div
+                              key={day.date}
+                              title={`${day.date}: ${day.completedCount} habit, ${day.totalXp} XP`}
+                              className={`h-3 w-3 rounded-sm ${colors[level]}`}
+                            />
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="mt-5 flex items-center justify-end gap-2 text-xs text-zinc-600">
@@ -382,3 +603,27 @@ interface Streak {
   longestStreak: number;
   lastCompletedDate: string | null;
 }
+
+
+interface Activity {
+  date: string;
+  completedCount: number;
+  totalXp: number;
+}
+
+
+interface Habit {
+  id: number;
+  userId: number;
+  name: string;
+  description: string | null;
+  color: string;
+  durationMin: number;
+  xpPerCompletion: number;
+  scheduleType: "daily" | "weekdays" | "custom";
+  scheduleDays: number[] | null;
+  startTime: string | null;
+  isArchived: boolean;
+  createdAt: string;
+}
+

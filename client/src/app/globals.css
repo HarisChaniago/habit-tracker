@@ -24,3 +24,28 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+
+/* Daily Activity Scrollbar */
+.activity-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f50 #11141d;
+}
+
+.activity-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.activity-scrollbar::-webkit-scrollbar-track {
+  background: #11141d;
+  border-radius: 10px;
+}
+
+.activity-scrollbar::-webkit-scrollbar-thumb {
+  background: #3f3f50;
+  border-radius: 10px;
+}
+
+.activity-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #7c3aed;
+}
