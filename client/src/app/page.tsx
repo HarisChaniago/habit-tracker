@@ -70,6 +70,8 @@ export default function Home() {
     left: number;
     placement: "top" | "bottom";
   } | null>(null);
+  const [selectedHabitId, setSelectedHabitId] = useState<number | null>(null);
+  const [habitHistory, setHabitHistory] = useState<HabitHistory[]>([]);
 
 
   const [currentYear, setCurrentYear] = useState<number | null>(null);
@@ -416,15 +418,97 @@ export default function Home() {
                           </p>
                         </div>
                       </div>
-                      <button
-                        onClick={() => handleCompleteHabit(habit.id)}
-                        className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-400 transition hover:border-violet-500 hover:text-violet-400"
-                      >
-                        Complete
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={async () => {
+                            setSelectedHabitId(habit.id);
+
+                            const token = localStorage.getItem("token");
+
+                            const response = await fetch(
+                              "http://localhost:5000/api/habits/history",
+                              {
+                                headers: {
+                                  Authorization: `Bearer ${token}`,
+                                },
+                              }
+                            );
+
+                            if (response.ok) {
+                              const data = await response.json();
+
+                              setHabitHistory(
+                                data.history.filter(
+                                  (item: HabitHistory) => item.habit_id === habit.id
+                                )
+                              );
+                            }
+                          }}
+                          className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-400 transition hover:border-violet-500 hover:text-violet-400"
+                        >
+                          Details
+                        </button>
+
+                        <button
+                          onClick={() => handleCompleteHabit(habit.id)}
+                          className="rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-400 transition hover:border-violet-500 hover:text-violet-400"
+                        >
+                          Complete
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
+                {selectedHabitId !== null && (
+                  <div className="mt-6 rounded-2xl border border-white/5 bg-[#171b26] p-6">
+                    <div className="mb-5 flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold">Habit History</h3>
+                        <p className="mt-1 text-xs text-zinc-500">
+                          Completion history for this habit
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setSelectedHabitId(null);
+                          setHabitHistory([]);
+                        }}
+                        className="text-xs text-zinc-500 transition hover:text-white"
+                      >
+                        Close
+                      </button>
+                    </div>
+
+                    {habitHistory.length === 0 ? (
+                      <p className="py-6 text-center text-sm text-zinc-500">
+                        Belum ada riwayat penyelesaian untuk habit ini.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {habitHistory.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between rounded-xl border border-white/5 bg-[#11141d] p-4"
+                          >
+                            <div>
+                              <p className="text-sm font-medium">
+                                {item.completed_date}
+                              </p>
+                              <p className="mt-1 text-xs text-zinc-500">
+                                {item.completed_at}
+                              </p>
+                            </div>
+
+                            <span className="text-sm font-semibold text-violet-400">
+                              +{item.xp_earned} XP
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-2xl border border-white/5 bg-[#11141d] p-6">
@@ -436,7 +520,7 @@ export default function Home() {
                 </div>
 
                 <div className="overflow-x-auto activity-scrollbar">
-                  <div className="flex gap-3 min-w-max ">
+                  <div className="flex gap-3 min-w-max">
                     <div className="flex flex-col gap-1 text-[10px] text-zinc-500 pt-0">
                       <div className="h-4" />
                       <div className="h-3 flex items-center">Sun</div>
@@ -666,6 +750,18 @@ interface Activity {
   date: string;
   completedCount: number;
   totalXp: number;
+}
+
+
+interface HabitHistory {
+  id: number;
+  habit_id: number;
+  habit_name: string;
+  habit_color: string;
+  completed_date: string;
+  completed_at: string;
+  xp_earned: number;
+  notes: string | null;
 }
 
 
