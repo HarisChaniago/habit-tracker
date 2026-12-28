@@ -64,6 +64,12 @@ export default function Home() {
   const [streak, setStreak] = useState<Streak | null>(null);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
+  const [hoveredActivity, setHoveredActivity] = useState<{
+    activity: Activity;
+    top: number;
+    left: number;
+    placement: "top" | "bottom";
+  } | null>(null);
 
 
   const [currentYear, setCurrentYear] = useState<number | null>(null);
@@ -430,7 +436,7 @@ export default function Home() {
                 </div>
 
                 <div className="overflow-x-auto activity-scrollbar">
-                  <div className="flex gap-3 min-w-max">
+                  <div className="flex gap-3 min-w-max ">
                     <div className="flex flex-col gap-1 text-[10px] text-zinc-500 pt-0">
                       <div className="h-4" />
                       <div className="h-3 flex items-center">Sun</div>
@@ -482,9 +488,60 @@ export default function Home() {
                           return (
                             <div
                               key={day.date}
-                              title={`${day.date}: ${day.completedCount} habit, ${day.totalXp} XP`}
-                              className={`h-3 w-3 rounded-sm ${colors[level]}`}
-                            />
+                              className="relative"
+                              onMouseEnter={(event) => {
+                                const rect = event.currentTarget.getBoundingClientRect();
+
+                                const placement = rect.top > 100 ? "top" : "bottom";
+
+                                setHoveredActivity({
+                                  activity: day,
+                                  top: placement === "top" ? rect.top - 8 : rect.bottom + 8,
+                                  left: rect.left + rect.width / 2,
+                                  placement,
+                                });
+                              }}
+                              onMouseLeave={() => setHoveredActivity(null)}
+                            >
+                              <div
+                                className={`h-3 w-3 rounded-sm ${colors[level]} cursor-pointer`}
+                              />
+
+                              {hoveredActivity?.activity.date === day.date && (
+                                <div
+                                  className="fixed z-[100] whitespace-nowrap rounded-lg border border-white/10 bg-[#1c202c] px-3 py-2 shadow-xl"
+                                  style={{
+                                    top: hoveredActivity.top,
+                                    left: hoveredActivity.left,
+                                    transform:
+                                      hoveredActivity.placement === "top"
+                                        ? "translate(-50%, -100%)"
+                                        : "translate(-50%, 0)",
+                                  }}
+                                >
+                                  <p className="mb-1 text-xs font-semibold text-white">
+                                    {new Date(`${day.date}T00:00:00`).toLocaleDateString(
+                                      "en-US",
+                                      {
+                                        weekday: "long",
+                                        month: "long",
+                                        day: "numeric",
+                                        year: "numeric",
+                                      }
+                                    )}
+                                  </p>
+
+                                  <p className="text-xs text-zinc-400">
+                                    {day.completedCount}{" "}
+                                    {day.completedCount === 1 ? "habit completed" : "habits completed"}
+                                  </p>
+
+                                  <p className="text-xs text-violet-400">
+                                    {day.totalXp} XP earned
+                                  </p>
+                                </div>
+                              )}
+                            </div>
                           );
                         })}
                       </div>
